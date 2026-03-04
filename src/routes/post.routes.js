@@ -2,16 +2,20 @@ const express = require('express')
 
 const router = express.Router()
 
-const {fetchPosts,createPost,updatePost,deletePost,likePost} = require('../controllers/post.controllers.js')
+const {fetchPosts,createPost,updatePost,deletePost,likePost,fetchAllPosts} = require('../controllers/post.controllers.js')
 
-router.get('/posts',fetchPosts)
+const {authentificated,isPostOwner} = require('../middlewares/auth.middlewares.js')
 
-router.post('/posts',createPost) 
+router.get('/posts',authentificated,fetchPosts)
 
-router.patch('/posts/:id',updatePost)  
+router.get('/posts/all',authentificated,fetchAllPosts)
 
-router.delete('/posts/:id',deletePost) 
+router.post('/posts',authentificated,createPost) 
 
-router.post('/posts/like/:id',likePost)
+router.patch('/posts/:id',authentificated,isPostOwner,updatePost)  
+
+router.delete('/posts/:id',authentificated,isPostOwner,deletePost) 
+
+router.post('/posts/like/:id',authentificated,likePost)
 
 module.exports = router 
