@@ -1,12 +1,21 @@
 const User = require('../models/user.models')
 
-//create user
-const createUser = async (req,res) => { 
+const bcrypt = require('bcrypt') 
+
+const jwt = require('jsonwebtoken')
+
+const dotenv = require('dotenv') 
+
+dotenv.config()
+
+const signUpUser = async (req,res) => { 
     try{
 
-    const {username, email, fullname,bio, profilePic} = req.body
+    const {username, email, password,fullname,bio, profilePic} = req.body
 
-    await User.create({username,email,fullname,bio,profilePic})
+    const encryptedPassword = await bcrypt.hash(password,10)
+
+    await User.create({username,email,password:encryptedPassword,fullname,bio,profilePic})
 
     res.json({
         status:'OK',
@@ -21,10 +30,54 @@ const createUser = async (req,res) => {
     }
 }
 
-//read user
+const signInUser = async (req,res) => {
+
+    try{
+        const {email, password} = req.body 
+
+        const user = await User.findOne({email})
+
+        if(!user){
+            return res.status(401).json({
+                status:'FAILED',
+                message:'Invalid credentials'
+            })
+        }
+
+        const checkPwd = await bcrypt.compare(password, user.password) 
+
+        if(!checkPwd){
+            return res.json({
+                status:'FAILED',
+                message:'Invalid credentials'
+            })
+        }
+
+        const {_id} = user
+
+        const token = await jwt.sign({_id},process.env.JWT_KEY,{expiresIn: 24*60*60})
+
+        res.json({
+            status:'SUCCESS',
+            message:'User logged successfully',
+            token
+        })
+
+    }catch(error){
+
+        res.status(500).json({ 
+            status:'Failed',
+            error 
+        })
+
+    }
+
+}
+
+
 const fetchUser = async (req,res) => {
     try{
-        const users = await User.find()
+        const users = await User.find().select('username fullname bio profilePic -_id')
         res.json({
             status:'success',
             data:users
@@ -37,7 +90,7 @@ const fetchUser = async (req,res) => {
     }
 }
 
-//update user
+
 const updateUser = async (req,res) => {
 
     try{
@@ -62,7 +115,7 @@ const updateUser = async (req,res) => {
 
 }
 
-//delete user
+
 const deleteUser = async (req,res) => {
     
     try{
@@ -81,4 +134,4 @@ const deleteUser = async (req,res) => {
 
 }
 
-module.exports = {createUser, fetchUser, updateUser, deleteUser}
+module.exports = {signUpUser, fetchUser, signInUser,updateUser, deleteUser}

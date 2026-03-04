@@ -1,12 +1,29 @@
 const Post = require('../models/post.models.js')
 
-const fetchPosts = async (req,res) => {
-    
+const fetchPosts = async (req,res) => {    
     try{
 
     const {id} = req.query 
 
-    const posts = await Post.find({author:id})
+    const posts = await Post.find({author:id}).populate('author','username').populate('likes','username')
+
+    res.json({
+        status:'success',
+        data:posts
+    })
+    
+    }catch(error){
+        res.status(500).json({
+            status:'failed',
+            error
+        })
+    }
+}
+
+const fetchAllPosts = async (req,res) => {    
+    try{
+
+    const posts = await Post.find().populate('author','username').populate('likes','username')
 
     res.json({
         status:'success',
@@ -96,26 +113,26 @@ const likePost = async (req,res) =>{
     
     const {id} = req.params 
 
-    const {userId} = req.body
+    const currentUser = req._id
 
     const post = await Post.findById(id)
 
     if(!post){
-        res.status(400).json({
+        return res.status(400).json({
             status:'FAILED',
             message:'Post not found'
         })
     }
 
-    const alreadyLiked = post.some(id => id.toString() == userId)
+    const alreadyLiked = post.likes.some(id => id.toString() == currentUser)
     
     if(!alreadyLiked){
 
-        post.likes.push(userId)
+        post.likes.push(currentUser)
 
     }else{
 
-        post.likes.filter(id => id.toString() != userId)
+        post.likes.filter(id => id.toString() != currentUser)
 
     }   
 
@@ -129,10 +146,10 @@ const likePost = async (req,res) =>{
     } catch(error){
         res.status(500).json({
             status:'Failed',
-            error
+            error: error.message
         })
     }
 }
 
-module.exports = {fetchPosts,createPost,updatePost,deletePost,likePost}
+module.exports = {fetchPosts,createPost,updatePost,deletePost,likePost, fetchAllPosts}
 

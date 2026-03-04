@@ -4,13 +4,13 @@ const User = require('../models/user.models.js')
 
 const Post = require('../models/post.models.js')
 
-const fetchComments = async (req,res) =>{
+const fetchComments = async (req,res) => {
 
     try{
 
     const {post} = req.query 
 
-    const  comment = await Comment.find({post})
+    const  comment = await Comment.find({post}).populate('post','author content').populate('author','username')
 
     res.json({
         status:'success',
@@ -32,8 +32,10 @@ const createComments = async (req,res) =>{
    
     try{
 
-        const {post,author,content} = req.body 
+        const {post,content} = req.body
 
+        const author = req._id
+        
         const userExist = await User.findById(author)
         
         if(!userExist){
@@ -48,7 +50,7 @@ const createComments = async (req,res) =>{
         if(!postExist){
             return res.status(400).json({
                 status:'Failed',
-                message:'User doesn\'t exist.'
+                message:'Post doesn\'t exist.'
             })
         }
 
